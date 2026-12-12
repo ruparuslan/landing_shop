@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ХВИЛЯ — магазин мерчу</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f3f6f8; --white:#fff; --ink:#0c2340; --sea:#1f5fbf;
+    --foam:#bfe6df; --coral:#d63a2f; --muted:#56677f; --line:#d5dee8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Onest,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  h1,h2,.logo{font-family:Unbounded,Onest,sans-serif;line-height:1.15}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:wait;opacity:.6}
+  :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+  header{background:var(--sea);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(16px,5vw,64px)}
+  .logo{font-size:1.25rem;font-weight:800}
+  .cart-btn{background:#fff;color:var(--ink);border:0;border-radius:999px;padding:10px 20px;font-weight:700}
+  .cart-btn span{display:inline-block;min-width:1.6em;margin-left:8px;border-radius:999px;background:var(--coral);color:#fff;text-align:center}
+
+  .hero{background:var(--sea);color:#fff;padding:48px clamp(16px,5vw,64px) 24px}
+  .hero h1{font-size:clamp(2rem,6.5vw,4.6rem);font-weight:800;max-width:14ch}
+  .hero p{margin-top:16px;max-width:44ch;font-size:1.1rem}
+  .hero a{display:inline-block;margin-top:24px;background:var(--foam);color:var(--ink);text-decoration:none;font-weight:700;padding:14px 28px;border-radius:999px}
+  .wave{display:block;width:100%;height:64px;background:var(--sea)}
+
+  main{padding:32px clamp(16px,5vw,64px) 64px}
+  main h2{font-size:1.8rem;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:32px 24px}
+  .art{background:var(--bg);border-radius:24px;aspect-ratio:1;display:grid;place-items:center}
+  .art svg{width:70%;height:70%}
+  .row{display:flex;justify-content:space-between;gap:12px;margin:14px 0 10px;font-weight:700}
+  .price{white-space:nowrap}
+  .sizes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .size{min-width:44px;height:40px;padding:0 10px;background:var(--white);border:1px solid var(--line);border-radius:10px}
+  .size[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .add{width:100%;padding:12px;background:var(--coral);color:#fff;border:0;border-radius:999px;font-weight:700}
+
+  footer{background:var(--ink);color:#fff;padding:24px clamp(16px,5vw,64px)}
+
+  .overlay{position:fixed;inset:0;background:rgba(12,35,64,.55);opacity:0;visibility:hidden;transition:.25s;z-index:10}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--white);overflow-y:auto;padding:24px;transform:translateX(100%);visibility:hidden;transition:.25s;z-index:11}
+  .open .overlay{opacity:1;visibility:visible}
+  .open .drawer{transform:none;visibility:visible}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .drawer-head h2{font-size:1.3rem}
+  .close{background:none;border:0;font-size:2rem;line-height:1}
+  .line{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .line small{display:block;color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .qty button{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--white)}
+  .remove{background:none;border:0;color:var(--coral);text-decoration:underline;margin-top:8px}
+  .total{display:flex;justify-content:space-between;font-size:1.2rem;font-weight:700;margin:16px 0 24px}
+  form label{display:block;font-weight:600;margin-bottom:14px}
+  form input,form textarea{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-weight:400;background:var(--paper)}
+  [hidden]{display:none!important}
+  .status{margin-top:16px;padding:14px;border-radius:12px;font-weight:600}
+  .status:empty{display:none}
+  .status.ok{background:var(--foam)}
+  .status.error{background:#fde3e0;color:#8c1f17}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;z-index:12;width:max-content;max-width:92%}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ХВИЛЯ</div>
+  <button class="cart-btn" id="openCart">Кошик <span id="count">0</span></button>
+</header>
+
+<section class="hero">
+  <h1>Речі, які пливуть з тобою</h1>
+  <p>Футболки, худі та аксесуари з нашої першої колекції. Обери розмір і оформи замовлення за хвилину.</p>
+  <a href="#catalog">Дивитись каталог</a>
+</section>
+<svg class="wave" viewBox="0 0 1200 64" preserveAspectRatio="none" aria-hidden="true">
+  <path fill="#f3f6f8" d="M0 34C150 4 300 4 450 34S750 64 900 34s225-30 300-10v40H0Z"/>
+</svg>
+
+<main id="catalog">
+  <h2>Каталог</h2>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>ХВИЛЯ. Навчальний проєкт інтернет-магазину.</footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Кошик">
+  <div class="drawer-head">
+    <h2>Кошик</h2>
+    <button class="close" id="closeCart" aria-label="Закрити кошик">×</button>
+  </div>
+  <div id="cartList"></div>
+
+  <form id="orderForm">
+    <div class="total"><span>Разом</span><span id="total"></span></div>
+    <label>Ім’я та прізвище<input name="name" autocomplete="name" required></label>
+    <label>Телефон<input name="phone" type="tel" autocomplete="tel" pattern="[0-9+ \(\)\-]{9,20}" title="Наприклад: +380 67 123 45 67" required></label>
+    <label>Пошта<input name="email" type="email" autocomplete="email" required></label>
+    <label>Адреса доставки<input name="address" autocomplete="street-address" required></label>
+    <label>Коментар (необов’язково)<textarea name="comment" rows="2"></textarea></label>
+    <button class="add" id="submitBtn" type="submit">Замовити</button>
+  </form>
+  <p class="status" id="status" role="status"></p>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ▼▼▼ ВСТАВ СЮДИ СВІЙ WEBHOOK URL з n8n (між лапками) ▼▼▼
+const WEBHOOK_URL = "https://superpuper4.app.n8n.cloud/webhook-test/0a3b09a3-5ffb-4e89-8894-4883d4743816";
+// ▲▲▲
+
+// Малюнки товарів
+const SHAPES = {
+  tshirt: '<path d="M65 40 85 32q15 16 30 0l20 8 35 28-18 24-14-10v88H62V82L48 92 30 68Z"/>',
+  hoodie: '<path d="M70 52q2-34 30-34t30 34l28 14 18 84-24 6-12-56v76H60v-76l-12 56-24-6 18-84Z"/><path fill="none" stroke="#fff" stroke-width="4" d="M76 50q24 34 48 0M78 142h44l10 24H68Z"/>',
+  sweat:  '<path d="M72 42q28 18 56 0l30 14 18 94-24 6-12-60v76H60V96l-12 60-24-6 18-94Z"/>',
+  cap:    '<path d="M38 124q0-66 62-66t62 66Z"/><path d="M100 112q72-4 90 26-44 4-90-14Z"/><circle cx="100" cy="56" r="7"/>',
+  bag:    '<path d="M50 78h100l10 100H40Z"/><path fill="none" stroke="currentColor" stroke-width="9" d="M74 92V60q0-32 26-32t26 32v32"/>',
+  socks:  '<path d="M60 30h40v80l34 28q18 18 0 32t-34 2l-36-32q-4-4-4-14Z"/><path fill="none" stroke="#fff" stroke-width="7" d="M60 48h40M60 62h40"/>'
+};
+
+// Товари: назву, ціну й розміри можна змінювати тут
+const PRODUCTS = [
+  {id:'tshirt', name:'Футболка «Прибій»',  price:650,  sizes:['S','M','L','XL'], shape:'tshirt', bg:'#bfe6df', color:'#0c2340'},
+  {id:'hoodie', name:'Худі «Глибина»',     price:1450, sizes:['S','M','L','XL'], shape:'hoodie', bg:'#d6e3f7', color:'#1f5fbf'},
+  {id:'sweat',  name:'Світшот «Штиль»',    price:1200, sizes:['S','M','L','XL'], shape:'sweat',  bg:'#fbdcd8', color:'#d63a2f'},
+  {id:'cap',    name:'Кепка «Бриз»',       price:450,  sizes:['Універсальний'],  shape:'cap',    bg:'#dfe6ee', color:'#0c2340'},
+  {id:'bag',    name:'Шопер «Приплив»',    price:390,  sizes:['Універсальний'],  shape:'bag',    bg:'#fbefc4', color:'#1f5fbf'},
+  {id:'socks',  name:'Шкарпетки «Піна»',   price:180,  sizes:['36–39','40–43','44–46'], shape:'socks', bg:'#bfe6df', color:'#1f5fbf'}
+];
+
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString('uk-UA') + ' грн';
+const cart = new Map();   // ключ: товар + розмір
+const selected = {};      // обраний розмір для кожного товару
+
+function renderProducts(){
+  $('grid').innerHTML = PRODUCTS.map(p => {
+    if (p.sizes.length === 1) selected[p.id] = p.sizes[0];
+    return `<article>
+      <div class="art" style="--bg:${p.bg}"><svg viewBox="0 0 200 200" fill="currentColor" style="color:${p.color}" aria-hidden="true">${SHAPES[p.shape]}</svg></div>
+      <div class="row"><span>${p.name}</span><span class="price">${money(p.price)}</span></div>
+      <div class="sizes" role="group" aria-label="Розмір">
+        ${p.sizes.map(s => `<button class="size" data-id="${p.id}" data-size="${s}" aria-pressed="${selected[p.id] === s}">${s}</button>`).join('')}
+      </div>
+      <button class="add" data-add="${p.id}">Додати в кошик</button>
+    </article>`;
+  }).join('');
+}
+
+function cartItems(){
+  return [...cart.values()].map(i => ({
+    name:i.name, size:i.size, quantity:i.quantity, price:i.price, sum:i.price * i.quantity
+  }));
+}
+
+function renderCart(){
+  const items = cartItems();
+  $('count').textContent = items.reduce((n, i) => n + i.quantity, 0);
+  $('total').textContent = money(items.reduce((n, i) => n + i.sum, 0));
+  $('orderForm').hidden = !cart.size;
+  $('cartList').innerHTML = cart.size ? [...cart].map(([key, i]) => `
+    <div class="line">
+      <div><b>${i.name}</b><small>Розмір: ${i.size}</small>
+        <div class="qty">
+          <button data-key="${key}" data-step="-1" aria-label="Менше">−</button>
+          <span>${i.quantity}</span>
+          <button data-key="${key}" data-step="1" aria-label="Більше">+</button>
+        </div>
+      </div>
+      <div style="text-align:right"><b>${money(i.price * i.quantity)}</b><br>
+        <button class="remove" data-remove="${key}">Видалити</button></div>
+    </div>`).join('') : '<p>Кошик порожній. Обери товар і розмір.</p>';
+}
+
+let toastTimer;
+function toast(text){
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+}
+
+function setStatus(text, type = ''){
+  $('status').textContent = text;
+  $('status').className = 'status ' + type;
+}
+
+$('grid').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  if (btn.dataset.size){
+    selected[btn.dataset.id] = btn.dataset.size;
+    btn.parentElement.querySelectorAll('.size').forEach(b => b.setAttribute('aria-pressed', b === btn));
+    return;
+  }
+
+  const p = PRODUCTS.find(x => x.id === btn.dataset.add);
+  const size = selected[p.id];
+  if (!size){ toast('Спочатку обери розмір'); return; }
+
+  const key = p.id + '|' + size;
+  const item = cart.get(key) || {name:p.name, size, price:p.price, quantity:0};
+  item.quantity++;
+  cart.set(key, item);
+  setStatus('');
+  renderCart();
+  toast('Додано в кошик: ' + p.name + ', ' + size);
+});
+
+$('cartList').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const key = btn.dataset.key || btn.dataset.remove;
+  if (btn.dataset.remove) cart.delete(key);
+  else {
+    const item = cart.get(key);
+    item.quantity += Number(btn.dataset.step);
+    if (item.quantity < 1) cart.delete(key);
+  }
+  renderCart();
+});
+
+const toggleCart = open => {
+  document.body.classList.toggle('open', open);
+  if (open) setTimeout(() => $('closeCart').focus(), 260);
+};
+$('openCart').onclick = () => toggleCart(true);
+$('closeCart').onclick = $('overlay').onclick = () => toggleCart(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleCart(false); });
+
+$('orderForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  if (!WEBHOOK_URL.startsWith('http')){
+    setStatus('Webhook ще не підключений. Встав свій URL з n8n у файл index.html.', 'error');
+    return;
+  }
+
+  const data = Object.fromEntries(new FormData(e.target));
+  const items = cartItems();
+  const order = {
+    orderId: 'HV-' + String(Date.now()).slice(-8),
+    createdAt: new Date().toISOString(),
+    ...data,
+    items,
+    itemsText: items.map(i => `${i.name}, розмір ${i.size} × ${i.quantity} = ${i.sum} грн`).join('\n'),
+    total: items.reduce((n, i) => n + i.sum, 0),
+    currency: 'грн'
+  };
+
+  const btn = $('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Відправляємо…';
+  setStatus('');
+
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(order)
+    });
+    if (!res.ok) throw new Error('помилка ' + res.status);
+    cart.clear();
+    renderCart();
+    setStatus('Замовлення прийнято. Номер: ' + order.orderId, 'ok');
+  } catch (err) {
+    console.error(err);
+    setStatus('Замовлення не відправилось (' + err.message + '). Перевір у n8n: метод POST і натиснута кнопка «Execute workflow».', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Замовити';
+  }
+});
+
+renderProducts();
+renderCart();
+</script>
+</body>
+</html>
